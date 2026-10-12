@@ -14,7 +14,7 @@ Encoding: UTF-8
 LazyData: true
 URL: https://github.com/Alfrzlp/sae.projection
 BugReports: https://github.com/Alfrzlp/sae.projection/issues
-Imports: survey, cli, doParallel, dplyr,
+Imports: survey, cli, doParallel, dplyr, hardhat, parallel,
         methods, parsnip, recipes, rlang, rsample, stats, tune,
         workflows, yardstick, bonsai, ranger, randomForest, themis,
         lightgbm, caret

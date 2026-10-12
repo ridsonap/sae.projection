@@ -21,6 +21,7 @@ ma_projection(
   cores = NULL,
   seed = 1,
   bias_correction = FALSE,
+  var_replicates = 100,
   return_yhat = FALSE,
   ...
 )
@@ -56,7 +57,9 @@ ma_projection(
 
 \item{seed}{Integer seed for reproducibility.}
 
-\item{bias_correction}{Logical; if \code{TRUE}, applies domain-level bias correction from Survey 2 where available. If \code{FALSE} (default), uses the pure model-assisted projection estimator as formulated in Kim & Rao (2012).}
+\item{bias_correction}{Logical; if \code{TRUE}, adds the domain-level bias correction \eqn{\sum_{A_2} w_{i2}\delta_i(d)(y_i - \tilde{y}_i)} from Survey 2 for domains sampled in \code{data_model}. If \code{FALSE} (default), uses the pure projection estimator \eqn{\hat{Y}_{d,p} = \sum_{A_1} w_{i1}\delta_i(d)\tilde{y}_i} of Kim & Rao (2012).}
+
+\item{var_replicates}{Number of bootstrap replicates of Survey 2 used to estimate the variance of uncorrected projection estimates due to estimating the working model (see \verb{@details}). Each replicate refits the working model, so computing time grows linearly with this number.}
 
 \item{return_yhat}{Logical; if \code{TRUE}, returns survey estimates of the target variable from \code{data_model}.}
 
@@ -71,10 +74,14 @@ A list containing:
 \itemize{
 \item \code{domain} – Domain identifier(s).
 \item \code{ypr} – Projection estimator results for each domain.
-\item \code{var_ypr} – Estimated variance of the projection estimator.
+\item \code{var_ypr} – Estimated variance of the projection estimator, \code{var_proj + var_model}.
 \item \code{rse_ypr} – Relative standard error (in \\%).
+\item \code{var_proj} – Variance component from Survey 1, treating the synthetic values as fixed.
+\item \code{var_model} – Variance component from Survey 2: the linearization variance of the bias correction term for corrected domains, or the replication variance due to the working model for uncorrected domains.
+\item \code{corrected} – Whether the bias correction was applied to the domain.
 }
 \item{df_result}{Alias for \code{projection}.}
+\item{diagnostics}{A list with \code{case_weights} (whether the working model was fitted with survey weights), \code{sum_w_resid} (\eqn{\sum_{A_2} w_{i2}(y_i - \tilde{y}_i)}) and \code{rel_sum_w_resid} (the same divided by \eqn{\sum_{A_2} w_{i2} y_i}). Kim & Rao (2012) require \code{sum_w_resid = 0} for the projection estimator to be design-consistent.}
 \item{return_yhat}{(Optional) Survey estimates of the target variable from \code{data_model}, present when \code{return_yhat = TRUE}.}
 }
 \description{
@@ -108,6 +115,10 @@ The following working models are supported via the \pkg{parsnip} interface:
 \item \code{boost_tree(engine = "xgboost")} – Gradient boosting (XGBoost)
 }
 For a complete list of supported models and engines, see \href{https://www.tmwr.org/pre-proc-table}{Tidy Modeling With R}.
+
+\strong{Survey weights.} The working model is fitted with the Survey 2 weights as case weights. For linear and logistic regression with an intercept this solves \eqn{\sum_{A_2} w_{i2} x_i \{y_i - m(x_i; \beta)\} = 0}, which implies condition \eqn{\sum_{A_2} w_{i2}\{y_i - m(x_i; \hat\beta)\} = 0} of Kim & Rao (2012) under which the projection estimator is design-consistent for the total. Engines without case weight support are fitted unweighted with a warning. Machine learning models generally do not satisfy the condition; check \code{diagnostics} and consider \code{bias_correction = TRUE}.
+
+\strong{Variance estimation.} Following Kim & Rao (2012), the variance has a Survey 1 component and an independent Survey 2 component. For bias-corrected domains the Survey 2 component is the linearization variance of \eqn{\sum_{A_2} w_{i2}\delta_i(d)\hat{e}_i}. For uncorrected domains (\code{bias_correction = FALSE}, domains not sampled in Survey 2, or domains absent from \code{data_model}) it is the replication variance of Section 3 of Kim & Rao (2012): the working model is refitted on \code{var_replicates} Rao-Wu bootstrap replicates of Survey 2 (\eqn{n_h - 1} PSUs drawn with replacement per stratum) and the resulting projection estimates are compared with the full-sample estimate. The variance of an uncorrected domain estimate does not include its design bias when the working model does not hold in the domain.
 }
 \examples{
 \dontrun{

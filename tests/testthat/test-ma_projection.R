@@ -76,15 +76,18 @@ test_that("ma_projection handles domains absent in data_model without NA", {
   expect_false(any(is.na(res_no_bc$projection$ypr)))
   expect_false(any(is.na(res_no_bc$projection$var_ypr)))
 
-  res_bc <- ma_projection(
-    income ~ age + sex + edu + disability,
-    cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
-    domain = c("PROV", "REGENCY"),
-    working_model = parsnip::linear_reg(),
-    data_model = df22_sub,
-    data_proj = df23_sub,
-    nest = TRUE,
-    bias_correction = TRUE
+  expect_warning(
+    res_bc <- ma_projection(
+      income ~ age + sex + edu + disability,
+      cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
+      domain = c("PROV", "REGENCY"),
+      working_model = parsnip::linear_reg(),
+      data_model = df22_sub,
+      data_proj = df23_sub,
+      nest = TRUE,
+      bias_correction = TRUE
+    ),
+    "no sample in data_model"
   )
 
   expect_false(any(is.na(res_bc$projection$ypr)))
