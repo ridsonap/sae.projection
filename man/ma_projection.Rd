@@ -21,7 +21,9 @@ ma_projection(
   cores = NULL,
   seed = 1,
   bias_correction = FALSE,
+  var_replicates = 100,
   return_yhat = FALSE,
+  model_variance = NULL,
   ...
 )
 }
@@ -56,9 +58,13 @@ ma_projection(
 
 \item{seed}{Integer seed for reproducibility.}
 
-\item{bias_correction}{Logical; if \code{TRUE}, applies domain-level bias correction from Survey 2 where available. If \code{FALSE} (default), uses the pure model-assisted projection estimator as formulated in Kim & Rao (2012).}
+\item{bias_correction}{Logical; if \code{TRUE}, adds the domain-level bias correction \eqn{\sum_{A_2} w_{i2}\delta_i(d)(y_i - \tilde{y}_i)} from Survey 2 for domains sampled in \code{data_model}. If \code{FALSE} (default), uses the pure projection estimator \eqn{\hat{Y}_{d,p} = \sum_{A_1} w_{i1}\delta_i(d)\tilde{y}_i} of Kim & Rao (2012).}
+
+\item{var_replicates}{Number of bootstrap replicates of Survey 2 used to estimate the variance of uncorrected projection estimates due to estimating the working model (see \verb{@details}). Each replicate refits the working model, so computing time grows linearly with this number.}
 
 \item{return_yhat}{Logical; if \code{TRUE}, returns survey estimates of the target variable from \code{data_model}.}
+
+\item{model_variance}{One-sided formula with a single positive variable \eqn{c_i}, giving the working model variance \eqn{V(e_i) \propto c_i}, or \code{NULL} (default) for constant variance. The working model is then fitted with weights \eqn{w_{i2}/c_i}. Use \code{income ~ 0 + x} with \code{model_variance = ~x} for the ratio model of Kim & Rao (2012); see \verb{@details}. Only for regression working models whose engine supports case weights.}
 
 \item{...}{Additional arguments passed to \code{\link[survey]{svydesign}}.}
 }
@@ -71,10 +77,14 @@ A list containing:
 \itemize{
 \item \code{domain} – Domain identifier(s).
 \item \code{ypr} – Projection estimator results for each domain.
-\item \code{var_ypr} – Estimated variance of the projection estimator.
+\item \code{var_ypr} – Estimated variance of the projection estimator, \code{var_proj + var_model}.
 \item \code{rse_ypr} – Relative standard error (in \\%).
+\item \code{var_proj} – Variance component from Survey 1, treating the synthetic values as fixed.
+\item \code{var_model} – Variance component from Survey 2: the linearization variance of the bias correction term for corrected domains, or the replication variance due to the working model for uncorrected domains.
+\item \code{corrected} – Whether the bias correction was applied to the domain.
 }
 \item{df_result}{Alias for \code{projection}.}
+\item{diagnostics}{A list with \code{case_weights} (whether the working model was fitted with survey weights), \code{sum_w_resid} (\eqn{\sum_{A_2} w_{i2}(y_i - \tilde{y}_i)}) and \code{rel_sum_w_resid} (the same divided by \eqn{\sum_{A_2} w_{i2} y_i}). Kim & Rao (2012) require \code{sum_w_resid = 0} for the projection estimator to be design-consistent.}
 \item{return_yhat}{(Optional) Survey estimates of the target variable from \code{data_model}, present when \code{return_yhat = TRUE}.}
 }
 \description{
@@ -108,6 +118,12 @@ The following working models are supported via the \pkg{parsnip} interface:
 \item \code{boost_tree(engine = "xgboost")} – Gradient boosting (XGBoost)
 }
 For a complete list of supported models and engines, see \href{https://www.tmwr.org/pre-proc-table}{Tidy Modeling With R}.
+
+\strong{Survey weights.} The working model is fitted with the Survey 2 weights as case weights. For linear and logistic regression with an intercept this solves \eqn{\sum_{A_2} w_{i2} x_i \{y_i - m(x_i; \beta)\} = 0}, which implies condition \eqn{\sum_{A_2} w_{i2}\{y_i - m(x_i; \hat\beta)\} = 0} of Kim & Rao (2012) under which the projection estimator is design-consistent for the total. Engines without case weight support are fitted unweighted with a warning. Machine learning models generally do not satisfy the condition; check \code{diagnostics} and consider \code{bias_correction = TRUE}.
+
+\strong{Ratio model.} Kim & Rao (2012) list the linear, logistic and ratio working models as models satisfying condition (\emph{). The ratio model \eqn{y_i = \beta x_i + e_i} with \eqn{V(e_i) \propto x_i} is fitted with \code{linear_reg()}, the formula \code{y ~ 0 + x} and \code{model_variance = ~x}. Weighted least squares with weights \eqn{w_{i2}/x_i} gives \eqn{\hat\beta = \sum_{A_2} w_{i2} y_i / \sum_{A_2} w_{i2} x_i}, which solves \eqn{\sum_{A_2} w_{i2}(y_i - \beta x_i) = 0}, so condition (}) holds without an intercept and the projection estimator of the total is the classical ratio estimator \eqn{\hat X_1 \hat Y_2 / \hat X_2}. In general, condition (*) holds when \eqn{c_i} is a linear combination of the predictors.
+
+\strong{Variance estimation.} Following Kim & Rao (2012), the variance has a Survey 1 component and an independent Survey 2 component. For bias-corrected domains the Survey 2 component is the linearization variance of \eqn{\sum_{A_2} w_{i2}\delta_i(d)\hat{e}_i}. For uncorrected domains (\code{bias_correction = FALSE}, domains not sampled in Survey 2, or domains absent from \code{data_model}) it is the replication variance of Section 3 of Kim & Rao (2012): the working model is refitted on \code{var_replicates} Rao-Wu bootstrap replicates of Survey 2 (\eqn{n_h - 1} PSUs drawn with replacement per stratum) and the resulting projection estimates are compared with the full-sample estimate. The variance of an uncorrected domain estimate does not include its design bias when the working model does not hold in the domain.
 }
 \examples{
 \dontrun{
@@ -133,6 +149,18 @@ df_svy22_neet <- df_svy22 \%>\%
      filter(between(age, 15, 24))
 df_svy23_neet <- df_svy23 \%>\%
      filter(between(age, 15, 24))
+
+# Ratio model: income ~ beta * age with V(e) proportional to age
+ratio_proj <- ma_projection(
+  income ~ 0 + age,
+  cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
+  domain = c("PROV", "REGENCY"),
+  working_model = linear_reg(),
+  data_model = df_svy22_income,
+  data_proj = df_svy23_income,
+  model_variance = ~age,
+  nest = TRUE
+)
 
 # Logistic regression
 lr_proj <- ma_projection(
