@@ -1,0 +1,13 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  articles/id/beranda: id/beranda.html
+  articles/case-study: case-study.html
+  articles/id/case-study: id/case-study.html
+  articles/id/ma_projection: id/ma_projection.html
+  ma_projection: ma_projection.html
+last_built: 2026-12-08T03:21Z
+urls:
+  reference: https://ridsonap.github.io/sae.projection/reference
+  article: https://ridsonap.github.io/sae.projection/articles
