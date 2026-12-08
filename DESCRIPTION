@@ -1,7 +1,7 @@
 Package: sae.projection
 Type: Package
 Title: Small Area Estimation Using Model-Assisted Projection Method
-Version: 0.1.5
+Version: 0.2.0
 Authors@R: c(
       person("Ridson", "Al Farizal P", role = c("aut", "cre","cph"), email = "ridsonalfarizal15@gmail.com", comment = c(ORCID = "0000-0003-0617-0214")),
       person("Azka", "Ubaidillah", role = "aut", email = "azka@stis.ac.id", comment = c(ORCID = "0000-0002-3597-0459")),
@@ -17,7 +17,7 @@ BugReports: https://github.com/ridsonap/sae.projection/issues
 Imports: survey, cli, doParallel, dplyr, hardhat, parallel,
         methods, parsnip, recipes, rlang, rsample, stats, tune,
         workflows, yardstick, bonsai, ranger, randomForest, themis,
-        lightgbm, caret
+        lightgbm, caret, utils
 Depends: R (>= 4.3.0), tidymodels
 NeedsCompilation: no
 Repository: CRAN
