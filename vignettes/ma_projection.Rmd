@@ -1,129 +1,208 @@
 ---
-title: "sae.projection: A Model-Assisted Projection Estimator for Combining Independent Surveys"
-author: "Ridson Al Farizal P (ridsonap@bps.go.id)"
-date: "`r Sys.Date()`"
+title: "Getting Started with sae.projection"
 output:
   rmarkdown::html_vignette:
     toc: true
     toc_depth: 2
 vignette: >
-  %\VignetteIndexEntry{Model-Assisted Projection Estimator}
+  %\VignetteIndexEntry{Getting Started with sae.projection}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-## Introduction
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
 
-The `ma_projection()` function implements a model-assisted projection estimator for combining information from two independent surveys. This method is especially useful in survey sampling scenarios where:
+## The two-survey setting
 
-- **Survey 1** contains a large sample with only auxiliary variables.
-- **Survey 2** contains a smaller sample with both the outcome and auxiliary variables.
+Many statistical offices run a large survey that measures demographic and socioeconomic characteristics, and a much smaller survey that also measures a variable that is expensive to collect, such as income, expenditure or a health outcome. The small survey alone gives reliable estimates only for large domains. **sae.projection** combines the two surveys with the model-assisted projection estimator of Kim & Rao (2012):
 
-This vignette illustrates how to use `ma_projection()` for domain-level estimation using various supervised learning models, including machine learning techniques via the `parsnip` interface.
+- **Survey 1** (`data_proj`): a large sample with the auxiliary variables $x$ only, and weights $w_{i1}$.
+- **Survey 2** (`data_model`): a small, independent sample with both $y$ and $x$, and weights $w_{i2}$.
 
-## Method Overview
+The auxiliary variables must be measured in the same way in both surveys.
 
-The approach follows the work of Kim & Rao (2012), where a working model is trained on Survey 2 to predict the outcome variable. Predictions are made for the auxiliary-only Survey 1 data. These predictions are then aggregated by domain to generate small area estimates.
+## The projection estimator
 
-## Required Packages
+A working model $E(y \mid x) = m(x, \beta)$ is fitted on Survey 2, and the fitted model gives a *synthetic value* $\tilde y_i = m(x_i, \hat\beta)$ for every unit of Survey 1. The projection estimator of the total of domain $d$ is
 
-```r
+$$\hat Y_{d,p} = \sum_{i \in A_1} w_{i1}\, \delta_i(d)\, \tilde y_i ,$$
+
+where $\delta_i(d) = 1$ if unit $i$ belongs to domain $d$. Kim & Rao (2012) show that the estimator of the population total is asymptotically design-unbiased, whether or not the working model is correct, if $\hat\beta$ satisfies
+
+$$\sum_{i \in A_2} w_{i2}\{y_i - m(x_i, \hat\beta)\} = 0. \qquad (*)$$
+
+Condition (*) holds for linear and logistic regression with an intercept, and for the ratio model, when the model is fitted with the Survey 2 weights. `ma_projection()` therefore always fits the working model with the Survey 2 weights as case weights. Its variance is approximately $V_1 + V_2$: $V_1$ comes from Survey 1 and $V_2$ from Survey 2. Because $n_2$ is much smaller than $n_1$, $V_2$ usually dominates, and it is small when the working model predicts $y$ well.
+
+For a **domain**, condition (*) is not enough. The domain estimator is unbiased if the residuals $y_i - m(x_i, \beta)$ are unrelated to domain membership, which is a modelling assumption. When this is doubtful, `bias_correction = TRUE` adds the weighted Survey 2 residuals of the domain, $\sum_{A_2} w_{i2}\delta_i(d)(y_i - \tilde y_i)$, which makes the domain estimator design-consistent at the price of a larger variance.
+
+## Data
+
+The package ships two example surveys from one province, `df_svy22` and `df_svy23`. Here `df_svy22` plays Survey 2 and `df_svy23` plays Survey 1. The variable `income` of `df_svy23` is removed to make the setting explicit.
+
+```{r data, message = FALSE}
 library(sae.projection)
 library(dplyr)
-library(tidymodels)
-library(bonsai)  # for modern tree-based models
+
+svy2_income <- df_svy22 |> filter(!is.na(income))
+svy1_income <- df_svy23 |> filter(!is.na(income)) |> select(-income)
 ```
 
-## Example: Income Estimation Using Linear Regression
+## Linear working model
 
-```r
-# Filter non-missing values for income
-svy22_income <- df_svy22 %>% filter(!is.na(income))
-svy23_income <- df_svy23 %>% filter(!is.na(income))
-
-# Fit projection model
-lm_result <- ma_projection(
+```{r linear}
+lm_proj <- ma_projection(
   income ~ age + sex + edu + disability,
-  cluster_ids = "PSU",
-  weight = "WEIGHT",
-  strata = "STRATA",
+  cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
   domain = c("PROV", "REGENCY"),
   working_model = linear_reg(),
-  data_model = svy22_income,
-  data_proj = svy23_income,
+  data_model = svy2_income,
+  data_proj = svy1_income,
   nest = TRUE
 )
 
-# View results
-head(lm_result$df_result)
+head(lm_proj$projection)
 ```
 
-## Example: Binary Outcome Using Logistic Regression
+The columns of `projection` are:
 
-```r
-# Filter youth population for NEET classification
-svy22_neet <- df_svy22 %>% filter(between(age, 15, 24))
-svy23_neet <- df_svy23 %>% filter(between(age, 15, 24))
+| Column | Meaning |
+|:--|:--|
+| `ypr` | Projection estimate (domain mean by default; use `summary_function = "total"` for totals) |
+| `var_ypr` | Estimated variance, `var_proj + var_model` |
+| `rse_ypr` | Relative standard error, in percent |
+| `var_proj` | Survey 1 component, treating the synthetic values as fixed |
+| `var_model` | Survey 2 component: the replication variance due to the fitted working model, or the variance of the bias correction term |
+| `corrected` | Whether the bias correction was applied to the domain |
 
-# Fit logistic regression model
-lr_result <- ma_projection(
-  formula = neet ~ sex + edu + disability,
-  cluster_ids = ~ PSU,
-  weight = ~ WEIGHT,
-  strata = ~ STRATA,
-  domain = ~ PROV + REGENCY,
+`var_model` is computed by refitting the working model on `var_replicates` bootstrap replicates of Survey 2 (Kim & Rao, 2012, Section 3), so running time grows with `var_replicates` (default 100).
+
+The `diagnostics` element checks condition (*). `rel_sum_w_resid` is the weighted sum of the Survey 2 residuals divided by the weighted sum of $y$; it should be zero up to rounding error:
+
+```{r diagnostics}
+lm_proj$diagnostics
+```
+
+## Logistic working model for a binary variable
+
+For a binary variable the projection estimator of a domain mean is an estimated proportion. The working model is a logistic regression, and the synthetic values are predicted probabilities.
+
+```{r logistic}
+svy2_neet <- df_svy22 |> filter(between(age, 15, 24))
+svy1_neet <- df_svy23 |> filter(between(age, 15, 24)) |> select(-neet)
+
+lr_proj <- ma_projection(
+  neet ~ sex + edu + disability,
+  cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
+  domain = c("PROV", "REGENCY"),
   working_model = logistic_reg(),
-  data_model = svy22_neet,
-  data_proj = svy23_neet,
+  data_model = svy2_neet,
+  data_proj = svy1_neet,
   nest = TRUE
 )
 
-# View results
-head(lr_result$df_result)
+head(lr_proj$projection)
 ```
 
-## Example: LightGBM with Hyperparameter Tuning
+## Ratio working model
 
-```r
-# Define LightGBM model with tuning
+The ratio model $y_i = \beta x_i + e_i$ with $V(e_i) \propto x_i$ suits a variable that is roughly proportional to a positive auxiliary variable, such as production and harvested area. Fit it with `linear_reg()`, a formula without intercept and `model_variance = ~x`. The estimate is $\hat\beta = \sum_{A_2} w_{i2} y_i / \sum_{A_2} w_{i2} x_i$, so condition (*) holds without an intercept, and the projection estimator of the total equals the classical ratio estimator $\hat X_1 \hat Y_2 / \hat X_2$.
+
+```{r ratio}
+ratio_proj <- ma_projection(
+  income ~ 0 + age,
+  cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
+  domain = c("PROV", "REGENCY"),
+  working_model = linear_reg(),
+  data_model = svy2_income,
+  data_proj = svy1_income,
+  model_variance = ~age,
+  nest = TRUE
+)
+
+head(ratio_proj$projection)
+ratio_proj$diagnostics$rel_sum_w_resid
+```
+
+## Bias correction for domains
+
+```{r bias-correction}
+bc_proj <- ma_projection(
+  income ~ age + sex + edu + disability,
+  cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
+  domain = c("PROV", "REGENCY"),
+  working_model = linear_reg(),
+  data_model = svy2_income,
+  data_proj = svy1_income,
+  bias_correction = TRUE,
+  nest = TRUE
+)
+
+head(bc_proj$projection)
+```
+
+The corrected estimates are design-consistent for every domain sampled in Survey 2, but their variance depends on the Survey 2 sample size of the domain. Domains without Survey 2 sample keep the uncorrected estimate, with a warning and `corrected = FALSE`. The [case study](case-study.html) shows when the correction is worth its variance.
+
+## Machine learning working models
+
+Any `parsnip` model can be the working model. Parameters marked with `tune()` are chosen by cross-validation on Survey 2 (`cv_folds`, `tuning_grid`, `model_metric`).
+
+```{r lightgbm, eval = FALSE}
+library(bonsai)
+
 lgbm_model <- boost_tree(
   mtry = tune(), trees = tune(), min_n = tune(),
   tree_depth = tune(), learn_rate = tune(),
   engine = "lightgbm"
 )
 
-# Fit with cross-validation
-lgbm_result <- ma_projection(
-  formula = neet ~ sex + edu + disability,
-  cluster_ids = "PSU",
-  weight = "WEIGHT",
-  strata = "STRATA",
+lgbm_proj <- ma_projection(
+  neet ~ sex + edu + disability,
+  cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
   domain = c("PROV", "REGENCY"),
   working_model = lgbm_model,
-  data_model = svy22_neet,
-  data_proj = svy23_neet,
+  data_model = svy2_neet,
+  data_proj = svy1_neet,
   cv_folds = 3,
   tuning_grid = 5,
   nest = TRUE
 )
-
-# View results
-head(lgbm_result$df_result)
 ```
 
-## Supported Models
+Machine learning models do not satisfy condition (*) in general, so the projection estimator can be design-biased even for the total. Check `diagnostics$rel_sum_w_resid` and prefer `bias_correction = TRUE` with these models. Engines that do not support case weights are fitted without the survey weights, with a warning.
 
-`ma_projection()` supports many working models using the `parsnip` interface, including:
+## The optimal estimator
 
-- `linear_reg()`, `logistic_reg()` (also with Stan engine)
-- `poisson_reg()`, `mlp()`, `naive_bayes()`, `nearest_neighbor()`
-- Tree-based: `decision_tree()`, `bag_tree()`, `boost_tree()` with LightGBM/XGBoost, `rand_forest()` (ranger, aorsf), `bart()`
-- SVM: `svm_linear()`, `svm_poly()`, `svm_rbf()`
+Kim & Rao (2012, Section 4) also give a full-information estimator. The totals of $x$ from both surveys are combined by generalized least squares,
 
-## References
+$$\tilde X_{opt} = \hat X_2 + K(\hat X_1 - \hat X_2), \qquad K = V_2 (V_1 + V_2)^{-1},$$
 
-Kim, J. K., & Rao, J. N. (2012). Combining data from two independent surveys: a model-assisted approach. *Biometrika*, 99(1), 85–100. [doi:10.1093/biomet/asr063](https://doi.org/10.1093/biomet/asr063)
+and the Survey 2 weights are calibrated to $\tilde X_{opt}$. Domain estimates use the calibrated Survey 2 weights, so they are computed only from the Survey 2 sample of the domain.
 
-## Conclusion
+```{r optimal}
+opt <- optimal_estimator(
+  income ~ age + sex + edu + disability,
+  cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
+  domain = "PROV",
+  data_model = svy2_income,
+  data_proj = svy1_income,
+  nest = TRUE
+)
 
-`ma_projection()` provides a flexible and robust way to combine survey data using modern modeling tools. It supports a wide range of use cases including socioeconomic indicators, health estimates, and more.
+opt$estimate
+opt$x_hat
+```
+
+## Which estimator?
+
+| Goal | Recommended estimator |
+|:--|:--|
+| Small domains, good working model | `ma_projection()` |
+| Small domains, working model may miss domain effects | `ma_projection(bias_correction = TRUE)` |
+| Population total or large domains | `optimal_estimator()`, or `ma_projection()` with domain = the whole population |
+| Many candidate predictors, nonlinear relations | `ma_projection()` with a machine learning model and `bias_correction = TRUE` |
+
+## Reference
+
+Kim, J. K., & Rao, J. N. K. (2012). Combining data from two independent surveys: a model-assisted approach. *Biometrika*, 99(1), 85–100. <https://doi.org/10.1093/biomet/asr063>

@@ -15,29 +15,39 @@ knitr::opts_chunk$set(
 
 <!-- badges: start -->
 
-[![CRAN status](https://www.r-pkg.org/badges/version/sae.projection)](https://CRAN.R-project.org/package=sae.projection) [![R-CMD-check](https://github.com/Alfrzlp/sae.projection/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Alfrzlp/sae.projection/actions/workflows/R-CMD-check.yaml)
+[![CRAN status](https://www.r-pkg.org/badges/version/sae.projection)](https://CRAN.R-project.org/package=sae.projection)
+[![CRAN downloads](https://cranlogs.r-pkg.org/badges/grand-total/sae.projection)](https://cran.r-project.org/package=sae.projection)
+[![R-CMD-check](https://github.com/ridsonap/sae.projection/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ridsonap/sae.projection/actions/workflows/R-CMD-check.yaml)
 
 <!-- badges: end -->
 
-## Author
+**sae.projection** combines two independent surveys to produce small area estimates with the model-assisted projection estimator of Kim & Rao (2012). Survey 1 is a large sample that only has the auxiliary variables; Survey 2 is a smaller sample that has both the variable of interest and the auxiliary variables. A working model fitted on Survey 2 predicts the variable of interest for every unit of Survey 1, and the predictions are aggregated to the domains with the Survey 1 weights.
 
-Azka Ubaidillah, Ridson Al Farizal P, Silvi Ajeng Larasati, Amelia Rahayu
+Documentation in English and Bahasa Indonesia: <https://ridsonap.github.io/sae.projection/>
 
-## Maintainer
+## Features
 
-Ridson Al Farizal P [ridsonap\@bps.go.id](mailto:ridsonap@bps.go.id)
+- `ma_projection()`: projection estimator with linear, logistic and ratio working models, or any `parsnip` model (random forest, LightGBM, XGBoost, ...). The working model is fitted with the Survey 2 weights, and the variance includes the uncertainty of the working model (replication variance of Kim & Rao, 2012, Section 3).
+- `optimal_estimator()`: full-information optimal estimator of Kim & Rao (2012, Section 4), useful for totals, large domains and as a benchmark.
+- `projection_randomforest()`: projection estimator with a random forest working model and feature selection.
 
-## Description
+## Authors
 
-The **sae.projection** package provides a robust tool for *small area estimation using a projection-based approach*. This method is particularly beneficial in scenarios involving two surveys, the first survey collects data solely on auxiliary variables, while the second, typically smaller survey, collects both the variables of interest and the auxiliary variables. The package constructs a working model to predict the variables of interest for each sample in the first survey. These predictions are then used to estimate relevant indicators for the desired domains. This condition overcomes the problem of estimation in a small area when only using the second survey data.
+Ridson Al Farizal P (maintainer), Azka Ubaidillah, Silvi Ajeng Larasati, Amelia Rahayu
 
 ## Installation
 
-You can install the development version of sae.projection from [GitHub](https://github.com/) with:
+Install the released version from CRAN:
 
 ``` r
-# install.packages("devtools")
-devtools::install_github("Alfrzlp/sae.projection")
+install.packages("sae.projection")
+```
+
+or the development version from [GitHub](https://github.com/ridsonap/sae.projection):
+
+``` r
+# install.packages("pak")
+pak::pak("ridsonap/sae.projection")
 ```
 
 ## Example
@@ -74,6 +84,40 @@ lm_proj <- ma_projection(
 lm_proj$projection
 ```
 
+### Ratio Model
+
+The ratio working model `y = beta * x + e` with `V(e)` proportional to `x` is fitted without intercept and with `model_variance = ~x`:
+
+```{r example2}
+ratio_proj <- ma_projection(
+  income ~ 0 + age,
+  cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
+  domain = c("PROV", "REGENCY"),
+  working_model = linear_reg(),
+  data_model = df_svy22_income,
+  data_proj = df_svy23_income,
+  model_variance = ~age,
+  nest = TRUE
+)
+
+ratio_proj$projection
+```
+
+### Optimal Estimator
+
+```{r example-opt}
+opt <- optimal_estimator(
+  income ~ age + sex + edu + disability,
+  cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
+  domain = "PROV",
+  data_model = df_svy22_income,
+  data_proj = df_svy23_income,
+  nest = TRUE
+)
+
+opt$estimate
+```
+
 ## Classification
 
 ### Data
@@ -103,7 +147,7 @@ lr_proj <- ma_projection(
 lr_proj$projection
 ```
 
-### LightGBM with Hyperparameter Tunning
+### LightGBM with Hyperparameter Tuning
 
 ```{r}
 library(bonsai)
@@ -125,7 +169,7 @@ lgbm_proj <- ma_projection(
   data_model = df_svy22_neet,
   data_proj = df_svy23_neet,
   cv_folds = 3,
-  grid = 20,
+  tuning_grid = 20,
   nest = TRUE
 )
 
@@ -157,31 +201,6 @@ result <- projection_randomforest(
 print(result)
 ```
 
-### Projection Estimator with XGBoost Algorithm
+## Reference
 
-```{r}
-data(df_svy_A)
-data(df_svy_B)
-
-# Remove unused identifier column
-df_svy_A <- df_svy_A |> dplyr::select(-id_ind)
-df_svy_B <- df_svy_B |> dplyr::select(-id_ind)
-
-# Projection XGBoost with feature selection and bias correction
-result <- projection_xgboost(
-  target_col = "Y",
-  data_model = df_svy_A,
-  data_proj = df_svy_B,
-  id = "num",
-  STRATA = NULL,
-  domain1 = "province",
-  domain2 = "regency",
-  weight = "weight",
-  nfold = 10,
-  test_size = 0.2,
-  task_type = "classification",
-  feature_selection = TRUE,
-  corrected_bias = TRUE
-)
-print(result)
-```
+Kim, J. K., & Rao, J. N. K. (2012). Combining data from two independent surveys: a model-assisted approach. *Biometrika*, 99(1), 85-100. <https://doi.org/10.1093/biomet/asr063>
