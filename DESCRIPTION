@@ -12,7 +12,7 @@ Description: Combines information from two independent surveys using a model-ass
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
-URL: https://github.com/ridsonap/sae.projection, https://ridsonap.github.io/sae.projection/
+URL: https://github.com/ridsonap/sae.projection, https://ridsonap.is-a.dev/sae.projection/
 BugReports: https://github.com/ridsonap/sae.projection/issues
 Imports: survey, cli, doParallel, dplyr, hardhat, parallel,
         methods, parsnip, recipes, rlang, rsample, stats, tune,

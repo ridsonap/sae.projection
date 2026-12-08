@@ -20,7 +20,7 @@ predicts the variable of interest for every unit of Survey 1, and the
 predictions are aggregated to the domains with the Survey 1 weights.
 
 Documentation in English and Bahasa Indonesia:
-<https://ridsonap.github.io/sae.projection/>
+<https://ridsonap.is-a.dev/sae.projection/>
 
 ## Features
 

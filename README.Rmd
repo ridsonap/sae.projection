@@ -23,7 +23,7 @@ knitr::opts_chunk$set(
 
 **sae.projection** combines two independent surveys to produce small area estimates with the model-assisted projection estimator of Kim & Rao (2012). Survey 1 is a large sample that only has the auxiliary variables; Survey 2 is a smaller sample that has both the variable of interest and the auxiliary variables. A working model fitted on Survey 2 predicts the variable of interest for every unit of Survey 1, and the predictions are aggregated to the domains with the Survey 1 weights.
 
-Documentation in English and Bahasa Indonesia: <https://ridsonap.github.io/sae.projection/>
+Documentation in English and Bahasa Indonesia: <https://ridsonap.is-a.dev/sae.projection/>
 
 ## Features
 
