@@ -51,7 +51,7 @@ models fitted with survey weights satisfy this condition.
   weighted Survey 2 residuals of each domain, which protects domain
   estimates against a working model that misses domain effects.
 - **Optimal estimator as a benchmark**:
-  [`optimal_estimator()`](https://ridsonap.github.io/sae.projection/reference/optimal_estimator.md)
+  [`optimal_estimator()`](https://ridsonap.is-a.dev/sae.projection/reference/optimal_estimator.md)
   implements the full-information estimator of Kim & Rao (2012, Section
   4).
 
@@ -61,9 +61,9 @@ models fitted with survey weights satisfy this condition.
 
 | Function | Estimator | Typical use |
 |:---|:---|:---|
-| [`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md) | Projection estimator with any working model | Domain (small area) estimates |
-| [`optimal_estimator()`](https://ridsonap.github.io/sae.projection/reference/optimal_estimator.md) | Full-information optimal estimator | Totals, large domains, benchmark |
-| [`projection_randomforest()`](https://ridsonap.github.io/sae.projection/reference/projection_randomforest.md) | Projection estimator with random forest and feature selection | Many candidate predictors |
+| [`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md) | Projection estimator with any working model | Domain (small area) estimates |
+| [`optimal_estimator()`](https://ridsonap.is-a.dev/sae.projection/reference/optimal_estimator.md) | Full-information optimal estimator | Totals, large domains, benchmark |
+| [`projection_randomforest()`](https://ridsonap.is-a.dev/sae.projection/reference/projection_randomforest.md) | Projection estimator with random forest and feature selection | Many candidate predictors |
 
 ------------------------------------------------------------------------
 
@@ -115,15 +115,15 @@ fit$diagnostics   # condition of Kim & Rao (2012)
 ## Documentation
 
 - [Getting Started with
-  sae.projection](https://ridsonap.github.io/sae.projection/articles/ma_projection.md):
+  sae.projection](https://ridsonap.is-a.dev/sae.projection/articles/ma_projection.md):
   the method, the working models, reading the output and choosing
   between the estimators.
 - [Case Study: Kabupaten Expenditure from Two
-  Surveys](https://ridsonap.github.io/sae.projection/articles/case-study.md):
+  Surveys](https://ridsonap.is-a.dev/sae.projection/articles/case-study.md):
   a simulated population with known true values, comparing direct,
   projection, bias-corrected and optimal estimates.
 - [Function
-  reference](https://ridsonap.github.io/sae.projection/reference/index.md).
+  reference](https://ridsonap.is-a.dev/sae.projection/reference/index.md).
 - The whole site is also available in Bahasa Indonesia: use the language
   menu in the navigation bar.
 

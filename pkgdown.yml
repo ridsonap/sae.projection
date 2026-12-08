@@ -7,7 +7,7 @@ articles:
   articles/id/case-study: id/case-study.html
   articles/id/ma_projection: id/ma_projection.html
   ma_projection: ma_projection.html
-last_built: 2026-12-08T03:21Z
+last_built: 2026-12-08T07:01Z
 urls:
-  reference: https://ridsonap.github.io/sae.projection/reference
-  article: https://ridsonap.github.io/sae.projection/articles
+  reference: https://ridsonap.is-a.dev/sae.projection/reference
+  article: https://ridsonap.is-a.dev/sae.projection/articles

@@ -41,7 +41,7 @@ correct, if $`\hat\beta`$ satisfies
 Condition (\*) holds for linear and logistic regression with an
 intercept, and for the ratio model, when the model is fitted with the
 Survey 2 weights.
-[`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md)
+[`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md)
 therefore always fits the working model with the Survey 2 weights as
 case weights. Its variance is approximately $`V_1 + V_2`$: $`V_1`$ comes
 from Survey 1 and $`V_2`$ from Survey 2. Because $`n_2`$ is much smaller
@@ -232,7 +232,7 @@ The corrected estimates are design-consistent for every domain sampled
 in Survey 2, but their variance depends on the Survey 2 sample size of
 the domain. Domains without Survey 2 sample keep the uncorrected
 estimate, with a warning and `corrected = FALSE`. The [case
-study](https://ridsonap.github.io/sae.projection/articles/case-study.md)
+study](https://ridsonap.is-a.dev/sae.projection/articles/case-study.md)
 shows when the correction is worth its variance.
 
 ## Machine learning working models
@@ -313,10 +313,10 @@ opt$x_hat
 
 | Goal | Recommended estimator |
 |:---|:---|
-| Small domains, good working model | [`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md) |
+| Small domains, good working model | [`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md) |
 | Small domains, working model may miss domain effects | `ma_projection(bias_correction = TRUE)` |
-| Population total or large domains | [`optimal_estimator()`](https://ridsonap.github.io/sae.projection/reference/optimal_estimator.md), or [`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md) with domain = the whole population |
-| Many candidate predictors, nonlinear relations | [`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md) with a machine learning model and `bias_correction = TRUE` |
+| Population total or large domains | [`optimal_estimator()`](https://ridsonap.is-a.dev/sae.projection/reference/optimal_estimator.md), or [`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md) with domain = the whole population |
+| Many candidate predictors, nonlinear relations | [`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md) with a machine learning model and `bias_correction = TRUE` |
 
 ## Reference
 

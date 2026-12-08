@@ -40,7 +40,7 @@ $`\hat\beta`$ memenuhi
 Syarat (*) terpenuhi oleh regresi linear dan regresi logistik yang
 memuat intersep, serta oleh model rasio, selama modelnya diestimasi
 dengan penimbang Survei 2. Karena itu
-[`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md)
+[`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md)
 selalu memakai penimbang Survei 2 sebagai* case weights\* saat
 mengestimasi model kerja. Variansnya kira-kira $`V_1 + V_2`$: $`V_1`$
 berasal dari Survei 1 dan $`V_2`$ dari Survei 2. Karena $`n_2`$ jauh
@@ -234,7 +234,7 @@ domain yang punya sampel di Survei 2, tetapi variansnya bergantung pada
 besar sampel Survei 2 di domain itu. Domain tanpa sampel Survei 2 tetap
 memakai estimasi yang belum dikoreksi; fungsi akan memberi peringatan
 dan kolom `corrected` bernilai `FALSE`. [Studi
-kasus](https://ridsonap.github.io/sae.projection/articles/id/case-study.md)
+kasus](https://ridsonap.is-a.dev/sae.projection/articles/id/case-study.md)
 menunjukkan kapan koreksi ini sepadan dengan kenaikan variansnya.
 
 ## Model kerja *machine learning*
@@ -316,10 +316,10 @@ opt$x_hat
 
 | Tujuan | Penduga yang disarankan |
 |:---|:---|
-| Domain kecil, model kerja baik | [`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md) |
+| Domain kecil, model kerja baik | [`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md) |
 | Domain kecil, model kerja mungkin tidak menangkap efek domain | `ma_projection(bias_correction = TRUE)` |
-| Total populasi atau domain besar | [`optimal_estimator()`](https://ridsonap.github.io/sae.projection/reference/optimal_estimator.md), atau [`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md) dengan seluruh populasi sebagai satu domain |
-| Banyak kandidat prediktor, hubungan nonlinear | [`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md) dengan model *machine learning* dan `bias_correction = TRUE` |
+| Total populasi atau domain besar | [`optimal_estimator()`](https://ridsonap.is-a.dev/sae.projection/reference/optimal_estimator.md), atau [`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md) dengan seluruh populasi sebagai satu domain |
+| Banyak kandidat prediktor, hubungan nonlinear | [`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md) dengan model *machine learning* dan `bias_correction = TRUE` |
 
 ## Rujukan
 

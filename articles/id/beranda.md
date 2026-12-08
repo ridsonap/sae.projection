@@ -59,7 +59,7 @@ survei memenuhi syarat ini.
   residual tertimbang Survei 2 di setiap domain, sehingga estimasi
   domain terlindungi dari model kerja yang luput menangkap efek domain.
 - **Penduga optimal sebagai pembanding**:
-  [`optimal_estimator()`](https://ridsonap.github.io/sae.projection/reference/optimal_estimator.md)
+  [`optimal_estimator()`](https://ridsonap.is-a.dev/sae.projection/reference/optimal_estimator.md)
   mengimplementasikan penduga dengan informasi penuh dari Kim & Rao
   (2012, Bagian 4).
 
@@ -69,9 +69,9 @@ survei memenuhi syarat ini.
 
 | Fungsi | Penduga | Kegunaan |
 |:---|:---|:---|
-| [`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md) | Penduga proyeksi dengan model kerja apa pun | Estimasi domain (area kecil) |
-| [`optimal_estimator()`](https://ridsonap.github.io/sae.projection/reference/optimal_estimator.md) | Penduga optimal dengan informasi penuh | Total, domain besar, pembanding |
-| [`projection_randomforest()`](https://ridsonap.github.io/sae.projection/reference/projection_randomforest.md) | Penduga proyeksi dengan *random forest* dan seleksi variabel | Banyak kandidat prediktor |
+| [`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md) | Penduga proyeksi dengan model kerja apa pun | Estimasi domain (area kecil) |
+| [`optimal_estimator()`](https://ridsonap.is-a.dev/sae.projection/reference/optimal_estimator.md) | Penduga optimal dengan informasi penuh | Total, domain besar, pembanding |
+| [`projection_randomforest()`](https://ridsonap.is-a.dev/sae.projection/reference/projection_randomforest.md) | Penduga proyeksi dengan *random forest* dan seleksi variabel | Banyak kandidat prediktor |
 
 ------------------------------------------------------------------------
 
@@ -123,15 +123,15 @@ fit$diagnostics   # syarat Kim & Rao (2012)
 ## Dokumentasi
 
 - [Memulai
-  sae.projection](https://ridsonap.github.io/sae.projection/articles/id/ma_projection.md):
+  sae.projection](https://ridsonap.is-a.dev/sae.projection/articles/id/ma_projection.md):
   metode, pilihan model kerja, cara membaca output, dan cara memilih
   penduga.
 - [Studi Kasus: Pengeluaran Kabupaten dari Dua
-  Survei](https://ridsonap.github.io/sae.projection/articles/id/case-study.md):
+  Survei](https://ridsonap.is-a.dev/sae.projection/articles/id/case-study.md):
   populasi simulasi yang nilai benarnya diketahui, untuk membandingkan
   estimasi langsung, proyeksi, proyeksi terkoreksi, dan optimal.
 - [Referensi
-  fungsi](https://ridsonap.github.io/sae.projection/reference/index.md)
+  fungsi](https://ridsonap.is-a.dev/sae.projection/reference/index.md)
   (dalam bahasa Inggris).
 
 ------------------------------------------------------------------------

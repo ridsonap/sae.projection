@@ -51,7 +51,7 @@ models fitted with survey weights satisfy this condition.
   weighted Survey 2 residuals of each domain, which protects domain
   estimates against a working model that misses domain effects.
 - **Optimal estimator as a benchmark**:
-  [`optimal_estimator()`](https://ridsonap.github.io/sae.projection/reference/optimal_estimator.md)
+  [`optimal_estimator()`](https://ridsonap.is-a.dev/sae.projection/reference/optimal_estimator.md)
   implements the full-information estimator of Kim & Rao (2012, Section
   4).
 
@@ -61,9 +61,9 @@ models fitted with survey weights satisfy this condition.
 
 | Function | Estimator | Typical use |
 |:---|:---|:---|
-| [`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md) | Projection estimator with any working model | Domain (small area) estimates |
-| [`optimal_estimator()`](https://ridsonap.github.io/sae.projection/reference/optimal_estimator.md) | Full-information optimal estimator | Totals, large domains, benchmark |
-| [`projection_randomforest()`](https://ridsonap.github.io/sae.projection/reference/projection_randomforest.md) | Projection estimator with random forest and feature selection | Many candidate predictors |
+| [`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md) | Projection estimator with any working model | Domain (small area) estimates |
+| [`optimal_estimator()`](https://ridsonap.is-a.dev/sae.projection/reference/optimal_estimator.md) | Full-information optimal estimator | Totals, large domains, benchmark |
+| [`projection_randomforest()`](https://ridsonap.is-a.dev/sae.projection/reference/projection_randomforest.md) | Projection estimator with random forest and feature selection | Many candidate predictors |
 
 ------------------------------------------------------------------------
 
@@ -115,15 +115,15 @@ fit$diagnostics   # condition of Kim & Rao (2012)
 ## Documentation
 
 - [Getting Started with
-  sae.projection](https://ridsonap.github.io/sae.projection/articles/ma_projection.md):
+  sae.projection](https://ridsonap.is-a.dev/sae.projection/articles/ma_projection.md):
   the method, the working models, reading the output and choosing
   between the estimators.
 - [Case Study: Kabupaten Expenditure from Two
-  Surveys](https://ridsonap.github.io/sae.projection/articles/case-study.md):
+  Surveys](https://ridsonap.is-a.dev/sae.projection/articles/case-study.md):
   a simulated population with known true values, comparing direct,
   projection, bias-corrected and optimal estimates.
 - [Function
-  reference](https://ridsonap.github.io/sae.projection/reference/index.md).
+  reference](https://ridsonap.is-a.dev/sae.projection/reference/index.md).
 - The whole site is also available in Bahasa Indonesia: use the language
   menu in the navigation bar.
 
@@ -142,9 +142,9 @@ surveys: a model-assisted approach. *Biometrika*, 99(1), 85–100.
 Model-assisted projection estimator of Kim & Rao (2012) with any working
 model
 
-- [`ma_projection()`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md)
+- [`ma_projection()`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md)
   : Model-Assisted Projection Estimator
-- [`projection_randomforest()`](https://ridsonap.github.io/sae.projection/reference/projection_randomforest.md)
+- [`projection_randomforest()`](https://ridsonap.is-a.dev/sae.projection/reference/projection_randomforest.md)
   : Projection Estimator with Random Forest Algorithm
 
 ## Full-Information Estimator
@@ -152,7 +152,7 @@ model
 Optimal estimator of Kim & Rao (2012, Section 4) for totals, large
 domains and benchmarking
 
-- [`optimal_estimator()`](https://ridsonap.github.io/sae.projection/reference/optimal_estimator.md)
+- [`optimal_estimator()`](https://ridsonap.is-a.dev/sae.projection/reference/optimal_estimator.md)
   : Optimal Estimator Using Full Information from Two Independent
   Surveys
 
@@ -160,13 +160,13 @@ domains and benchmarking
 
 Survey datasets used in the examples
 
-- [`df_svy22`](https://ridsonap.github.io/sae.projection/reference/df_svy22.md)
+- [`df_svy22`](https://ridsonap.is-a.dev/sae.projection/reference/df_svy22.md)
   : df_svy22
-- [`df_svy23`](https://ridsonap.github.io/sae.projection/reference/df_svy23.md)
+- [`df_svy23`](https://ridsonap.is-a.dev/sae.projection/reference/df_svy23.md)
   : df_svy23
-- [`df_svy_A`](https://ridsonap.github.io/sae.projection/reference/df_svy_A.md)
+- [`df_svy_A`](https://ridsonap.is-a.dev/sae.projection/reference/df_svy_A.md)
   : df_svy_A
-- [`df_svy_B`](https://ridsonap.github.io/sae.projection/reference/df_svy_B.md)
+- [`df_svy_B`](https://ridsonap.is-a.dev/sae.projection/reference/df_svy_B.md)
   : df_svy_B
 
 # Articles
@@ -174,9 +174,9 @@ Survey datasets used in the examples
 ### English
 
 - [Getting Started with
-  sae.projection](https://ridsonap.github.io/sae.projection/articles/ma_projection.md):
+  sae.projection](https://ridsonap.is-a.dev/sae.projection/articles/ma_projection.md):
 - [Case Study: Kabupaten Expenditure from Two
-  Surveys](https://ridsonap.github.io/sae.projection/articles/case-study.md):
+  Surveys](https://ridsonap.is-a.dev/sae.projection/articles/case-study.md):
 
 ### Bahasa Indonesia
 
@@ -184,8 +184,8 @@ Terjemahan beranda dan semua artikel. Referensi fungsi tetap berbahasa
 Inggris.
 
 - [sae.projection: Estimasi Area Kecil dengan Menggabungkan Dua Survei
-  Independen](https://ridsonap.github.io/sae.projection/articles/id/beranda.md):
+  Independen](https://ridsonap.is-a.dev/sae.projection/articles/id/beranda.md):
 - [Memulai
-  sae.projection](https://ridsonap.github.io/sae.projection/articles/id/ma_projection.md):
+  sae.projection](https://ridsonap.is-a.dev/sae.projection/articles/id/ma_projection.md):
 - [Studi Kasus: Pengeluaran Kabupaten dari Dua
-  Survei](https://ridsonap.github.io/sae.projection/articles/id/case-study.md):
+  Survei](https://ridsonap.is-a.dev/sae.projection/articles/id/case-study.md):

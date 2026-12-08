@@ -2,7 +2,7 @@
 
 Computes the full-information optimal estimator of Kim & Rao (2012,
 Section 4) for the same two-survey setting as
-[`ma_projection`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md):
+[`ma_projection`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md):
 
 - **Survey 1:** a large sample with the auxiliary variables \\x\\ only
   (`data_proj`).
@@ -14,7 +14,7 @@ generalized least squares, and the Survey 2 weights are calibrated to
 the combined total. Unlike the projection estimator, the optimal
 estimator is computed on Survey 2, so it is mainly useful for the
 population total or large domains, and as a benchmark for
-[`ma_projection`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md).
+[`ma_projection`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md).
 
 ## Usage
 
@@ -146,7 +146,7 @@ Y}\_d\\ and the variance is divided by \\(\sum\_{A_2}
 w^\*\_{i2}\delta_i(d))^2\\.
 
 Domains not sampled in Survey 2 have no estimate; use
-[`ma_projection`](https://ridsonap.github.io/sae.projection/reference/ma_projection.md)
+[`ma_projection`](https://ridsonap.is-a.dev/sae.projection/reference/ma_projection.md)
 for them.
 
 ## References
