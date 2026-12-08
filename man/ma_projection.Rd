@@ -23,6 +23,7 @@ ma_projection(
   bias_correction = FALSE,
   var_replicates = 100,
   return_yhat = FALSE,
+  model_variance = NULL,
   ...
 )
 }
@@ -62,6 +63,8 @@ ma_projection(
 \item{var_replicates}{Number of bootstrap replicates of Survey 2 used to estimate the variance of uncorrected projection estimates due to estimating the working model (see \verb{@details}). Each replicate refits the working model, so computing time grows linearly with this number.}
 
 \item{return_yhat}{Logical; if \code{TRUE}, returns survey estimates of the target variable from \code{data_model}.}
+
+\item{model_variance}{One-sided formula with a single positive variable \eqn{c_i}, giving the working model variance \eqn{V(e_i) \propto c_i}, or \code{NULL} (default) for constant variance. The working model is then fitted with weights \eqn{w_{i2}/c_i}. Use \code{income ~ 0 + x} with \code{model_variance = ~x} for the ratio model of Kim & Rao (2012); see \verb{@details}. Only for regression working models whose engine supports case weights.}
 
 \item{...}{Additional arguments passed to \code{\link[survey]{svydesign}}.}
 }
@@ -118,6 +121,8 @@ For a complete list of supported models and engines, see \href{https://www.tmwr.
 
 \strong{Survey weights.} The working model is fitted with the Survey 2 weights as case weights. For linear and logistic regression with an intercept this solves \eqn{\sum_{A_2} w_{i2} x_i \{y_i - m(x_i; \beta)\} = 0}, which implies condition \eqn{\sum_{A_2} w_{i2}\{y_i - m(x_i; \hat\beta)\} = 0} of Kim & Rao (2012) under which the projection estimator is design-consistent for the total. Engines without case weight support are fitted unweighted with a warning. Machine learning models generally do not satisfy the condition; check \code{diagnostics} and consider \code{bias_correction = TRUE}.
 
+\strong{Ratio model.} Kim & Rao (2012) list the linear, logistic and ratio working models as models satisfying condition (\emph{). The ratio model \eqn{y_i = \beta x_i + e_i} with \eqn{V(e_i) \propto x_i} is fitted with \code{linear_reg()}, the formula \code{y ~ 0 + x} and \code{model_variance = ~x}. Weighted least squares with weights \eqn{w_{i2}/x_i} gives \eqn{\hat\beta = \sum_{A_2} w_{i2} y_i / \sum_{A_2} w_{i2} x_i}, which solves \eqn{\sum_{A_2} w_{i2}(y_i - \beta x_i) = 0}, so condition (}) holds without an intercept and the projection estimator of the total is the classical ratio estimator \eqn{\hat X_1 \hat Y_2 / \hat X_2}. In general, condition (*) holds when \eqn{c_i} is a linear combination of the predictors.
+
 \strong{Variance estimation.} Following Kim & Rao (2012), the variance has a Survey 1 component and an independent Survey 2 component. For bias-corrected domains the Survey 2 component is the linearization variance of \eqn{\sum_{A_2} w_{i2}\delta_i(d)\hat{e}_i}. For uncorrected domains (\code{bias_correction = FALSE}, domains not sampled in Survey 2, or domains absent from \code{data_model}) it is the replication variance of Section 3 of Kim & Rao (2012): the working model is refitted on \code{var_replicates} Rao-Wu bootstrap replicates of Survey 2 (\eqn{n_h - 1} PSUs drawn with replacement per stratum) and the resulting projection estimates are compared with the full-sample estimate. The variance of an uncorrected domain estimate does not include its design bias when the working model does not hold in the domain.
 }
 \examples{
@@ -144,6 +149,18 @@ df_svy22_neet <- df_svy22 \%>\%
      filter(between(age, 15, 24))
 df_svy23_neet <- df_svy23 \%>\%
      filter(between(age, 15, 24))
+
+# Ratio model: income ~ beta * age with V(e) proportional to age
+ratio_proj <- ma_projection(
+  income ~ 0 + age,
+  cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
+  domain = c("PROV", "REGENCY"),
+  working_model = linear_reg(),
+  data_model = df_svy22_income,
+  data_proj = df_svy23_income,
+  model_variance = ~age,
+  nest = TRUE
+)
 
 # Logistic regression
 lr_proj <- ma_projection(

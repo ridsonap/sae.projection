@@ -156,3 +156,65 @@ test_that("Rao-Wu bootstrap draws n_h - 1 PSUs per stratum", {
   n_h_row <- unname(n_h[as.character(d2$STRATA)])
   expect_equal(boot$factor[n_h_row >= 2, ], (boot$count * n_h_row / (n_h_row - 1))[n_h_row >= 2, ])
 })
+
+
+# Ratio working model: y_i = beta x_i + e_i with V(e_i) proportional to x_i.
+# Kim & Rao (2012) estimate beta from sum_{A2} w_i2 (y_i - beta x_i) = 0,
+# so beta_hat = sum w_i2 y_i / sum w_i2 x_i and condition (*) holds exactly.
+
+run_ratio <- function(..., model_variance = ~age) {
+  ma_projection(
+    income ~ 0 + age,
+    cluster_ids = "PSU", weight = "WEIGHT",
+    working_model = parsnip::linear_reg(),
+    data_model = d2, data_proj = d1,
+    model_variance = model_variance, ...
+  )
+}
+
+test_that("ratio working model gives beta_hat = sum w y / sum w x and satisfies condition (*)", {
+  expect_no_warning(res <- run_ratio(domain = "all", summary_function = "total", var_replicates = 5))
+
+  beta_hat <- sum(d2$WEIGHT * d2$income) / sum(d2$WEIGHT * d2$age)
+  expect_equal(res$prediction, beta_hat * d1$age, tolerance = 1e-8)
+  expect_equal(res$diagnostics$rel_sum_w_resid, 0, tolerance = 1e-10)
+  # Projection estimator of the total is the classical ratio estimator X_1 * Y_2 / X_2
+  expect_equal(res$projection$ypr, sum(d1$WEIGHT * d1$age) * beta_hat, tolerance = 1e-10)
+})
+
+test_that("replication variance of the ratio projection estimator agrees with linearization", {
+  res <- run_ratio(domain = "REGENCY", var_replicates = 300)
+  out <- res$projection
+
+  # Y_dp = xbar_d1 * R_hat, so V_beta = xbar_d1^2 V(R_hat)
+  v_ratio <- as.numeric(stats::vcov(survey::svyratio(~income, ~age, design2)))
+  xbar <- tapply(d1$WEIGHT * d1$age, d1$REGENCY, sum) / tapply(d1$WEIGHT, d1$REGENCY, sum)
+  v_lin <- xbar[as.character(out$REGENCY)]^2 * v_ratio
+
+  ratio <- out$var_model / v_lin
+  expect_gt(stats::median(ratio), 0.8)
+  expect_lt(stats::median(ratio), 1.25)
+})
+
+test_that("model_variance is validated before fitting", {
+  d2_bad <- d2
+  d2_bad$age[1] <- 0
+  expect_error(
+    ma_projection(
+      income ~ 0 + age, cluster_ids = "PSU", weight = "WEIGHT", domain = "all",
+      working_model = parsnip::linear_reg(), data_model = d2_bad, data_proj = d1,
+      model_variance = ~age
+    ),
+    "positive"
+  )
+  expect_error(run_ratio(domain = "all", model_variance = ~unknown_var), "not found")
+  expect_error(run_ratio(domain = "all", model_variance = ~ age + sex), "single variable")
+  expect_error(
+    ma_projection(
+      neet ~ sex + age, cluster_ids = "PSU", weight = "WEIGHT", domain = "all",
+      working_model = parsnip::logistic_reg(), data_model = d2, data_proj = d1,
+      model_variance = ~age
+    ),
+    "regression"
+  )
+})

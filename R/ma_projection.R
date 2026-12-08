@@ -30,6 +30,7 @@
 #' @param bias_correction Logical; if \code{TRUE}, adds the domain-level bias correction \eqn{\sum_{A_2} w_{i2}\delta_i(d)(y_i - \tilde{y}_i)} from Survey 2 for domains sampled in \code{data_model}. If \code{FALSE} (default), uses the pure projection estimator \eqn{\hat{Y}_{d,p} = \sum_{A_1} w_{i1}\delta_i(d)\tilde{y}_i} of Kim & Rao (2012).
 #' @param var_replicates Number of bootstrap replicates of Survey 2 used to estimate the variance of uncorrected projection estimates due to estimating the working model (see \verb{@details}). Each replicate refits the working model, so computing time grows linearly with this number.
 #' @param return_yhat Logical; if \code{TRUE}, returns survey estimates of the target variable from \code{data_model}.
+#' @param model_variance One-sided formula with a single positive variable \eqn{c_i}, giving the working model variance \eqn{V(e_i) \propto c_i}, or \code{NULL} (default) for constant variance. The working model is then fitted with weights \eqn{w_{i2}/c_i}. Use \code{income ~ 0 + x} with \code{model_variance = ~x} for the ratio model of Kim & Rao (2012); see \verb{@details}. Only for regression working models whose engine supports case weights.
 #' @param ... Additional arguments passed to \code{\link[survey]{svydesign}}.
 #'
 #' @return A list containing:
@@ -82,6 +83,8 @@
 #'
 #' \strong{Survey weights.} The working model is fitted with the Survey 2 weights as case weights. For linear and logistic regression with an intercept this solves \eqn{\sum_{A_2} w_{i2} x_i \{y_i - m(x_i; \beta)\} = 0}, which implies condition \eqn{\sum_{A_2} w_{i2}\{y_i - m(x_i; \hat\beta)\} = 0} of Kim & Rao (2012) under which the projection estimator is design-consistent for the total. Engines without case weight support are fitted unweighted with a warning. Machine learning models generally do not satisfy the condition; check \code{diagnostics} and consider \code{bias_correction = TRUE}.
 #'
+#' \strong{Ratio model.} Kim & Rao (2012) list the linear, logistic and ratio working models as models satisfying condition (*). The ratio model \eqn{y_i = \beta x_i + e_i} with \eqn{V(e_i) \propto x_i} is fitted with \code{linear_reg()}, the formula \code{y ~ 0 + x} and \code{model_variance = ~x}. Weighted least squares with weights \eqn{w_{i2}/x_i} gives \eqn{\hat\beta = \sum_{A_2} w_{i2} y_i / \sum_{A_2} w_{i2} x_i}, which solves \eqn{\sum_{A_2} w_{i2}(y_i - \beta x_i) = 0}, so condition (*) holds without an intercept and the projection estimator of the total is the classical ratio estimator \eqn{\hat X_1 \hat Y_2 / \hat X_2}. In general, condition (*) holds when \eqn{c_i} is a linear combination of the predictors.
+#'
 #' \strong{Variance estimation.} Following Kim & Rao (2012), the variance has a Survey 1 component and an independent Survey 2 component. For bias-corrected domains the Survey 2 component is the linearization variance of \eqn{\sum_{A_2} w_{i2}\delta_i(d)\hat{e}_i}. For uncorrected domains (\code{bias_correction = FALSE}, domains not sampled in Survey 2, or domains absent from \code{data_model}) it is the replication variance of Section 3 of Kim & Rao (2012): the working model is refitted on \code{var_replicates} Rao-Wu bootstrap replicates of Survey 2 (\eqn{n_h - 1} PSUs drawn with replacement per stratum) and the resulting projection estimates are compared with the full-sample estimate. The variance of an uncorrected domain estimate does not include its design bias when the working model does not hold in the domain.
 #'
 #' @examples
@@ -109,6 +112,18 @@
 #' df_svy23_neet <- df_svy23 %>%
 #'      filter(between(age, 15, 24))
 #'
+#' # Ratio model: income ~ beta * age with V(e) proportional to age
+#' ratio_proj <- ma_projection(
+#'   income ~ 0 + age,
+#'   cluster_ids = "PSU", weight = "WEIGHT", strata = "STRATA",
+#'   domain = c("PROV", "REGENCY"),
+#'   working_model = linear_reg(),
+#'   data_model = df_svy22_income,
+#'   data_proj = df_svy23_income,
+#'   model_variance = ~age,
+#'   nest = TRUE
+#' )
+#'
 #' # Logistic regression
 #' lr_proj <- ma_projection(
 #'   formula = neet ~ sex + edu + disability,
@@ -129,7 +144,7 @@ ma_projection <- function(
     data_model, data_proj, model_metric = NULL,
     cv_folds = 3, tuning_grid = 10, parallel_over = "resamples",
     cores = NULL, seed = 1, bias_correction = FALSE,
-    var_replicates = 100, return_yhat = FALSE, ...) {
+    var_replicates = 100, return_yhat = FALSE, model_variance = NULL, ...) {
 
   # Variable validation ---------------------------------------------------
   cluster_ids <- .check_variable(cluster_ids, data_model, data_proj, model_required = TRUE)
@@ -210,15 +225,26 @@ ma_projection <- function(
   # survey-weighted estimating equation and the model has an intercept.
   model_spec <- parsnip::set_mode(working_model, mode = type)
   use_case_weights <- parsnip::case_weights_allowed(model_spec)
+
+  # Working model variance V(e_i) proportional to c_i: fit with weights w_i2 / c_i.
+  c_var <- 1
+  if (!is.null(model_variance)) {
+    c_var <- .model_variance(model_variance, data_model)
+    if (type != "regression") {
+      cli::cli_abort("{.arg model_variance} is only supported for regression working models.")
+    }
+    if (!use_case_weights) {
+      cli::cli_abort("{.arg model_variance} requires an engine that supports case weights, not {.val {model_spec$engine}}.")
+    }
+  }
+
   if (!use_case_weights) {
     cli::cli_warn(c(
       "The engine {.val {model_spec$engine}} does not support case weights; the working model is fitted without survey weights.",
       "i" = "Condition (*) of Kim & Rao (2012) is not guaranteed, so the projection estimator may be design-biased."
     ))
   }
-  if (attr(stats::terms(formula, data = data_model), "intercept") == 0) {
-    cli::cli_warn("The working model has no intercept; condition (*) of Kim & Rao (2012) is not guaranteed.")
-  }
+  no_intercept <- attr(stats::terms(formula, data = data_model), "intercept") == 0
 
   # Model specification and tuning ----------------------------------------
   all_tune <- grepl("tune", as.character(sapply(working_model[["args"]], rlang::quo_get_expr)))
@@ -239,7 +265,7 @@ ma_projection <- function(
     }
   } else {
     if (use_case_weights) {
-      data_model$.case_weights <- hardhat::importance_weights(w2)
+      data_model$.case_weights <- hardhat::importance_weights(w2 / c_var)
       rec_formula <- stats::update(formula, . ~ . + .case_weights)
     } else {
       rec_formula <- formula
@@ -301,7 +327,7 @@ ma_projection <- function(
   # non-integer successes is expected (survey::svyglm uses quasibinomial).
   fit_unmuffled <- fit_working_model
   fit_working_model <- function(w, m = NULL) {
-    withCallingHandlers(fit_unmuffled(w, m), warning = function(cnd) {
+    withCallingHandlers(fit_unmuffled(w / c_var, m), warning = function(cnd) {
       if (grepl("non-integer #successes", conditionMessage(cnd), fixed = TRUE)) {
         invokeRestart("muffleWarning")
       }
@@ -338,6 +364,11 @@ ma_projection <- function(
     sum_w_resid = sum(w2 * data_model$bias, na.rm = TRUE),
     rel_sum_w_resid = sum(w2 * data_model$bias, na.rm = TRUE) / sum(w2 * y_num, na.rm = TRUE)
   )
+  # Without an intercept, condition (*) holds only for special models such as
+  # the ratio model, so check it numerically.
+  if (no_intercept && abs(diagnostics$rel_sum_w_resid) > 1e-6) {
+    cli::cli_warn("The working model has no intercept and does not satisfy condition (*) of Kim & Rao (2012) (relative weighted residual sum {signif(diagnostics$rel_sum_w_resid, 3)}).")
+  }
 
   # Survey 1 estimation (Kim & Rao 2012 Projection Estimator) -------------
   svy1_design <- survey::svydesign(
@@ -522,6 +553,24 @@ ma_projection <- function(
       tapply(w * (y - mu)^2, key, sum) / sw * n / (n - 1)
     }
   )
+}
+
+
+# Variance function c_i of the working model, V(e_i) proportional to c_i.
+.model_variance <- function(model_variance, data_model) {
+  if (!methods::is(model_variance, "formula") || length(model_variance) != 2 ||
+      length(all.vars(model_variance)) != 1) {
+    cli::cli_abort("{.arg model_variance} must be a one-sided formula with a single variable, such as {.code ~x}.")
+  }
+  var_name <- all.vars(model_variance)
+  if (!var_name %in% colnames(data_model)) {
+    cli::cli_abort('{.arg model_variance} variable "{var_name}" is not found in the data_model')
+  }
+  c_var <- data_model[[var_name]]
+  if (!is.numeric(c_var) || anyNA(c_var) || any(c_var <= 0)) {
+    cli::cli_abort("{.arg model_variance} variable {.val {var_name}} must be numeric, non-missing and strictly positive.")
+  }
+  as.numeric(c_var)
 }
 
 
